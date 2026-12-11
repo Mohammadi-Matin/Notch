@@ -3,7 +3,7 @@ using System.Text;
 
 namespace SLIDE.Interop;
 
-internal static class NativeMethods
+public static class NativeMethods
 {
     public const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
     public const int WS_EX_TOOLWINDOW = 0x00000080, WS_EX_NOACTIVATE = 0x08000000;
