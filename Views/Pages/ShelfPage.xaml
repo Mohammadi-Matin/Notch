@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:local="clr-namespace:SLIDE.Views.Pages">
     <Grid>
-        <Border x:Name="EmptyBox" BorderBrush="#33FFFFFF" BorderThickness="1.5" CornerRadius="14" Margin="0,2,0,2">
+        <Border x:Name="EmptyBox" BorderThickness="1.5" CornerRadius="14" Margin="0,2,0,2">
             <Border.BorderBrush>
                 <DrawingBrush Viewport="0,0,8,8" ViewportUnits="Absolute" TileMode="Tile">
                     <DrawingBrush.Drawing>
