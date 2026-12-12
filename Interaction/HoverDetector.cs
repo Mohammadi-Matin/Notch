@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
@@ -72,7 +73,7 @@ public sealed class HoverDetector : IDisposable
             _hovering = true;
             Entered?.Invoke();
         }
-        else if (!_inside && _hovering && elapsed >= ExitDelayMs)
+        else if (!_inside && _hovering && elapsed >= ExitDelayMs && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
         {
             _hovering = false;
             Left?.Invoke();

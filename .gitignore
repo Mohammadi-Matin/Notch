@@ -2,6 +2,3 @@ bin/
 obj/
 *.user
 .vs/
-publish/
-bin/
-obj/

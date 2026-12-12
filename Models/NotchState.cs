@@ -1,3 +1,4 @@
+using System;
 namespace SLIDE.Models;
 
 public enum NotchState { Collapsed, Expanded, Pinned }

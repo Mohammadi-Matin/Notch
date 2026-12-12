@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
@@ -47,7 +48,7 @@ public sealed class NotchController : IDisposable
     public void Start()
     {
         ApplySettings();
-        if (_settings.IsPinned)
+        if (_settings.IsPinned && _settings.RememberPin)
         {
             State = NotchState.Pinned;
             _open.Snap(1);
@@ -150,7 +151,7 @@ public sealed class NotchController : IDisposable
             ApplyMetrics();
             CompositionTarget.Rendering -= OnRendering;
             _rendering = false;
-            if (State == NotchState.Collapsed) _window.SetClockRunning(false);
+            if (State == NotchState.Collapsed) _window.OnFullyCollapsed();
         }
     }
 
@@ -175,15 +176,13 @@ public sealed class NotchController : IDisposable
 
     private void Watchdog()
     {
-        if (_settings.HideInFullscreen)
+        bool fs = _settings.HideInFullscreen &&
+                  ScreenService.IsFullscreenAppActive(_window.Handle, ScreenService.GetPrimary());
+        if (fs != _hiddenForFullscreen)
         {
-            bool fs = ScreenService.IsFullscreenAppActive(_window.Handle, ScreenService.GetPrimary());
-            if (fs != _hiddenForFullscreen)
-            {
-                _hiddenForFullscreen = fs;
-                _hover.Enabled = !fs;
-                _window.SetSuppressed(fs);
-            }
+            _hiddenForFullscreen = fs;
+            _hover.Enabled = !fs;
+            _window.SetSuppressed(fs);
         }
         if (!_hiddenForFullscreen) _window.EnsureTopmost();
     }

@@ -4,8 +4,32 @@
         Title="SLIDE" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" ShowActivated="False"
         Focusable="False" SnapsToDevicePixels="True" UseLayoutRounding="True"
-        WindowStartupLocation="Manual" Width="400" Height="300">
+        WindowStartupLocation="Manual" Width="400" Height="340">
     <Window.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#0A84FF"/>
+
+        <!-- ===== text ===== -->
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="#D9FFFFFF"/>
+        </Style>
+        <Style x:Key="RowValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#80FFFFFF"/>
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#59FFFFFF"/>
+            <Setter Property="Margin" Value="0,6,0,10"/>
+        </Style>
+
+        <!-- ===== round icon button ===== -->
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -27,45 +51,371 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- ===== slim slider ===== -->
+        <Style x:Key="SliderFill" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Grid Background="Transparent">
+                            <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                    Background="{DynamicResource AccentBrush}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderEmpty" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Grid Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderThumb" TargetType="Thumb">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Ellipse Fill="White"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SlimSlider" TargetType="Slider">
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent">
+                            <Border Height="4" CornerRadius="2" Background="#26FFFFFF" VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderEmpty}"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SliderThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== toggle switch ===== -->
+        <Style x:Key="Switch" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Track" CornerRadius="11" Background="#33FFFFFF">
+                            <Ellipse x:Name="Knob" Width="16" Height="16" Fill="White"
+                                     HorizontalAlignment="Left" Margin="3,0,0,0">
+                                <Ellipse.RenderTransform>
+                                    <TranslateTransform x:Name="KnobT"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobT" Storyboard.TargetProperty="X"
+                                                             To="16" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobT" Storyboard.TargetProperty="X"
+                                                             To="0" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== segmented option ===== -->
+        <Style x:Key="Seg" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#99FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="7" Padding="14,4" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontSize="11.5"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#33FFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== accent swatch ===== -->
+        <Style x:Key="Swatch" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="ring" Stroke="White" StrokeThickness="1.5" Opacity="0"/>
+                            <Ellipse Margin="4" Fill="{TemplateBinding Background}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ring" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ring" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
         <Border x:Name="Pill" HorizontalAlignment="Right" VerticalAlignment="Center"
-                Width="8" Height="96" BorderBrush="#26FFFFFF" BorderThickness="1"
+                Width="8" Height="96" BorderThickness="1"
                 MouseLeftButtonUp="Pill_MouseLeftButtonUp" ContextMenuOpening="Pill_ContextMenuOpening">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#40FFFFFF" Offset="0"/>
+                    <GradientStop Color="#12FFFFFF" Offset="0.55"/>
+                    <GradientStop Color="#1EFFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
             <Border.Effect>
-                <DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.45" Color="Black"/>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.5" Color="Black"/>
             </Border.Effect>
             <Border.ContextMenu>
                 <ContextMenu x:Name="Menu" Opened="Menu_Opened" Closed="Menu_Closed">
                     <MenuItem x:Name="MenuPin" Header="Pin" Click="MenuPin_Click"/>
+                    <MenuItem x:Name="MenuSettings" Header="Settings" Click="MenuSettings_Click"/>
                     <MenuItem x:Name="MenuEdge" Header="Switch screen edge" Click="MenuEdge_Click"/>
                     <Separator/>
                     <MenuItem Header="Exit SLIDE" Click="MenuExit_Click"/>
                 </ContextMenu>
             </Border.ContextMenu>
 
-            <Grid x:Name="Content" Opacity="0" IsHitTestVisible="False"
-                  VerticalAlignment="Center" HorizontalAlignment="Right">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0">
-                    <TextBlock Text="SLIDE" FontSize="11" FontWeight="SemiBold" Foreground="#80FFFFFF"
-                               VerticalAlignment="Center" FontFamily="Segoe UI Variable Text, Segoe UI"/>
-                    <Button x:Name="PinButton" HorizontalAlignment="Right" Style="{StaticResource IconButton}"
-                            Click="PinButton_Click" ToolTip="Pin open">
-                        <TextBlock x:Name="PinGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="13" Foreground="White" Text="&#xE718;"/>
-                    </Button>
+            <Grid x:Name="ContentRoot" Opacity="0" IsHitTestVisible="False"
+                  VerticalAlignment="Center" HorizontalAlignment="Right"
+                  TextElement.FontFamily="Segoe UI Variable Text, Segoe UI">
+
+                <!-- ============ HOME ============ -->
+                <Grid x:Name="HomePage">
+                    <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                            <TextBlock Text="SLIDE" FontSize="11" FontWeight="SemiBold" Foreground="#99FFFFFF"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="SettingsButton" Style="{StaticResource IconButton}"
+                                    Click="SettingsButton_Click" ToolTip="Settings" Margin="0,0,6,0">
+                                <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;"/>
+                            </Button>
+                            <Button x:Name="PinButton" Style="{StaticResource IconButton}"
+                                    Click="PinButton_Click" ToolTip="Pin open">
+                                <TextBlock x:Name="PinGlyph" Style="{StaticResource Glyph}" Text="&#xE718;"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="1,0,0,0">
+                        <TextBlock FontSize="58" FontWeight="Light" Foreground="White"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI">
+                            <Run x:Name="TimeRun"/><Run x:Name="SecRun" FontSize="24" Foreground="{DynamicResource AccentBrush}"/><Run x:Name="AmPmRun" FontSize="18" Foreground="#80FFFFFF"/>
+                        </TextBlock>
+                        <TextBlock x:Name="DayText" FontSize="16" FontWeight="SemiBold" Foreground="White" Margin="2,0,0,0"/>
+                        <TextBlock x:Name="DateText" FontSize="12.5" Foreground="#80FFFFFF" Margin="2,2,0,0"/>
+                    </StackPanel>
+
+                    <UniformGrid x:Name="WeekStrip" Grid.Row="2" Rows="1" Margin="0,10,0,0"/>
                 </Grid>
-                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="2,0,0,8">
-                    <TextBlock x:Name="TimeText" FontSize="46" FontWeight="Light" Foreground="White"
-                               FontFamily="Segoe UI Variable Display, Segoe UI"/>
-                    <TextBlock x:Name="DateText" FontSize="13" Foreground="#99FFFFFF"
-                               FontFamily="Segoe UI Variable Text, Segoe UI" Margin="2,2,0,0"/>
-                </StackPanel>
+
+                <!-- ============ SETTINGS ============ -->
+                <Grid x:Name="SettingsPage" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
+                    <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal">
+                        <Button x:Name="BackButton" Style="{StaticResource IconButton}" Click="BackButton_Click" ToolTip="Back">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;"/>
+                        </Button>
+                        <TextBlock Text="Settings" FontSize="15" FontWeight="SemiBold" Foreground="White"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="0,12,0,0">
+                        <ScrollViewer.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#FF000000" Offset="0"/>
+                                <GradientStop Color="#FF000000" Offset="0.92"/>
+                                <GradientStop Color="#00000000" Offset="1"/>
+                            </LinearGradientBrush>
+                        </ScrollViewer.OpacityMask>
+                        <StackPanel Margin="0,0,0,26">
+
+                            <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Screen edge" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right" Background="#14FFFFFF" CornerRadius="9" Padding="2">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="EdgeLeft" Content="Left" GroupName="edge" Style="{StaticResource Seg}" Click="Edge_Click"/>
+                                        <RadioButton x:Name="EdgeRight" Content="Right" GroupName="edge" Style="{StaticResource Seg}" Click="Edge_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Accent" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <StackPanel x:Name="SwatchPanel" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#0A84FF" Tag="#0A84FF" Click="Swatch_Click"/>
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#30D158" Tag="#30D158" Click="Swatch_Click"/>
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#FF9F0A" Tag="#FF9F0A" Click="Swatch_Click"/>
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#FF375F" Tag="#FF375F" Click="Swatch_Click"/>
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#BF5AF2" Tag="#BF5AF2" Click="Swatch_Click"/>
+                                    <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#F2F2F7" Tag="#F2F2F7" Click="Swatch_Click"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Opacity" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="OpacitySlider" Style="{StaticResource SlimSlider}" Minimum="50" Maximum="100"
+                                        TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                            </StackPanel>
+
+                            <TextBlock Text="SIZE &amp; POSITION" Style="{StaticResource SectionLabel}"/>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="WidthValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Expansion width" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="WidthSlider" Tag="deferred" Style="{StaticResource SlimSlider}" Minimum="300" Maximum="560"
+                                        TickFrequency="10" IsSnapToTickEnabled="True"
+                                        ValueChanged="Slider_ValueChanged" LostMouseCapture="Slider_Released"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="HeightValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Expansion height" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="HeightSlider" Tag="deferred" Style="{StaticResource SlimSlider}" Minimum="240" Maximum="460"
+                                        TickFrequency="10" IsSnapToTickEnabled="True"
+                                        ValueChanged="Slider_ValueChanged" LostMouseCapture="Slider_Released"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="VPosValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Vertical position" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="VPosSlider" Tag="deferred" Style="{StaticResource SlimSlider}" Minimum="10" Maximum="90"
+                                        TickFrequency="5" IsSnapToTickEnabled="True"
+                                        ValueChanged="Slider_ValueChanged" LostMouseCapture="Slider_Released"/>
+                            </StackPanel>
+
+                            <TextBlock Text="MOTION &amp; BEHAVIOUR" Style="{StaticResource SectionLabel}"/>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Animation speed" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="SpeedSlider" Style="{StaticResource SlimSlider}" Minimum="0.5" Maximum="2"
+                                        TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock x:Name="DelayValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                                    <TextBlock Text="Auto-collapse delay" Style="{StaticResource RowLabel}"/>
+                                </DockPanel>
+                                <Slider x:Name="DelaySlider" Style="{StaticResource SlimSlider}" Minimum="0" Maximum="2000"
+                                        TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                            </StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Remember pin after restart" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="ToggleRemember" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Hide in fullscreen apps" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="ToggleFullscreen" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+
+                            <TextBlock Text="CLOCK" Style="{StaticResource SectionLabel}"/>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="24-hour time" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="Toggle24h" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Show seconds" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="ToggleSeconds" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="Show week strip" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="ToggleWeek" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+
+                            <TextBlock Text="SYSTEM" Style="{StaticResource SectionLabel}"/>
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Start with Windows" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                                <ToggleButton x:Name="ToggleStartup" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
         </Border>
     </Grid>
