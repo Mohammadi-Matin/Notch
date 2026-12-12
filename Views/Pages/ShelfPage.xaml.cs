@@ -106,18 +106,7 @@ public partial class ShelfPage : NotchPage
         return chip;
     }
 
-    private static ImageSource? FileIcon(string path)
-    {
-        try
-        {
-            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
-            if (icon == null) return null;
-            var src = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            src.Freeze();
-            return src;
-        }
-        catch { return null; }
-    }
+    private static ImageSource? FileIcon(string path) => IconService.Get(path);
 
     private void Clear_Click(object s, RoutedEventArgs e) => Svc.Shelf.Clear();
 }
