@@ -33,11 +33,8 @@ public sealed class SettingsService
                 var s = JsonSerializer.Deserialize<AppSettings>(text, Options);
                 if (s != null)
                 {
-                    if (!text.Contains("SchemaVersion"))      // Phase 1 file: adopt the roomier Phase 2 size
-                    {
-                        s.ExpandedWidth = 380; s.ExpandedHeight = 280;
-                    }
-                    s.SchemaVersion = 2;
+                    if (s.SchemaVersion < 3) { s.ExpandedWidth = 400; s.ExpandedHeight = 330; }   // roomier layout for Phase 3
+                    s.SchemaVersion = 3;
                     s.Normalize();
                     return s;
                 }
@@ -52,6 +49,7 @@ public sealed class SettingsService
         try
         {
             string tmp = FilePath + ".tmp";
+            settings.SchemaVersion = 3;
             File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Options));
             File.Move(tmp, FilePath, overwrite: true);
         }

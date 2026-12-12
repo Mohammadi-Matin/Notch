@@ -2,11 +2,11 @@
 
 An interactive, Dynamic-Island-style notch attached to the edge of your Windows desktop.
 
-**Status: Phase 2 (Expanded interface + settings)** — see the roadmap below.
+**Status: Phase 3 (modules + live activity)**
 
 ## Requirements
 - Windows 10 (1903+) or Windows 11
-- .NET 8 SDK to build (https://dotnet.microsoft.com/download/dotnet/8.0)
+- .NET 8 SDK (NuGet access needed once for 2 small packages) (https://dotnet.microsoft.com/download/dotnet/8.0)
 
 ## Run / build
 ```powershell
@@ -18,33 +18,32 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 Settings live in `%APPDATA%\SLIDE\settings.json` (edge, sizes, animation speed, enter/collapse delay, opacity, pinned state, fullscreen hiding).
 
 ## Using it
-- Move the cursor to the black sliver on the edge → it expands.
-- Move away → it collapses after the auto-collapse delay (default 450 ms).
-- Click the notch, or the pin button → pinned (stays open). Click again to unpin.
-- Right-click → Pin, Switch screen edge, Exit.
+- Move the cursor to the black sliver on the edge → it expands. Move away → it collapses after the auto-collapse delay.
+- Click an empty spot on Home or the pin button → pinned. **Win + Alt + S** opens/pins or closes the notch from the keyboard.
+- **Scroll the mouse wheel** over the notch (or click the dots) to move between pages. Right-click → Pin, Notifications, Settings, Switch edge, Exit.
 
-## Phase 1 design notes
-| Piece | File | Notes |
-|---|---|---|
-| Window shell | `Views/NotchWindow*` | Borderless, transparent, topmost, tool-window (no taskbar/Alt-Tab), `WS_EX_NOACTIVATE` + `WM_MOUSEACTIVATE` so it never steals focus. Transparent pixels are click-through. |
-| State machine | `Interaction/NotchController.cs` | Collapsed / Expanded / Pinned; drives animation; fullscreen + topmost watchdog. |
-| Hover | `Interaction/HoverDetector.cs` | Cursor polling at 25 ms (no global hooks), debounced enter/exit, ignores drags (button held). Expanded zone has a 20 DIP safety margin. |
-| Motion | `Motion/SpringAnimator.cs` | Damped spring that keeps velocity when retargeted → interruptible, no jumps. Runs only while moving (`CompositionTarget.Rendering` is detached when settled). |
-| Screens | `Services/ScreenService.cs` | Primary-monitor geometry in physical pixels, PerMonitorV2 DPI, display/taskbar change handling, fullscreen detection (caption-less window covering the monitor; normal maximised windows are not "fullscreen"). |
-| Settings | `Services/SettingsService.cs` | JSON, atomic write, validated. |
+## Pages
+| Page | What it does |
+|---|---|
+| Home | Large clock, date, week strip. Click the clock for a month calendar. |
+| Media | Now playing (title, artist, cover, progress) + previous / play-pause / next for whatever app is playing. |
+| System | CPU (with sparkline), memory, GPU, battery, network up/down. Samples only while this page is visible. |
+| Time | Stopwatch with laps, countdown timer with presets, and text reminders (saved across restarts). |
+| Calculator | Four-function calculator with %, ±, backspace. |
+| Notes | Multiple notes, autosaved to `%APPDATA%\SLIDE\notes.json`. |
+| Clipboard | Text history with search, pin, remove. Memory only – never written to disk. |
+| Shelf | Drag files/text onto the screen edge; they are stashed here and can be dragged back out. |
+| Quick | System volume + mute, display brightness (built-in panels), Focus mode, app launcher (drop .exe/.lnk or use +). |
+| Notifications (bell) | History of timer/reminder alerts. New ones slide in as a banner and briefly open the notch. |
 
-## Phase 2 additions
-- Redesigned expanded UI: large light clock (optional seconds / 12-24h), day + date, week strip with today highlighted in the accent colour, hairline gradient border, soft shadow.
-- Animated Home ⇄ Settings page transition (crossfade + slide). The notch returns to Home after it collapses.
-- Built-in Settings page (gear button or right-click → Settings), all persisted: screen edge, accent colour (6), opacity, expansion width/height, vertical position, animation speed, auto-collapse delay, remember pin, hide in fullscreen, 24-hour clock, seconds, week strip, start with Windows.
-- Fixes from first Windows build: public `NativeMethods` (CS0051), explicit `using`s, `Content` name clash renamed to `ContentRoot`.
+**Live activity:** while a timer, stopwatch or media is running, the collapsed notch shows a thin accent bar (timer = remaining time, stopwatch/media = gentle pulse).
 
-## Roadmap
-- Phase 3: clock+calendar, CPU/RAM/GPU/battery/network, calculator, stopwatch, timer, notes, notifications
-- Phase 4: tray icon, start with Windows, multi-monitor selection, settings UI
-- Phase 5: testing, profiling, installer (WiX / Inno Setup / MSIX)
+## Settings
+Edge, accent (6 colours, or follow Windows accent / wallpaper), opacity, size, vertical position, animation speed, auto-collapse delay, remember pin, hide in fullscreen, open for notifications, drag-to-shelf, global hotkey, 24-hour clock, seconds, week strip, clipboard history, start with Windows.
 
 ## Known limitations
-- Expanded surface is translucent dark, not true blurred acrylic.
-- Context menu uses the default Windows style (to be themed dark).
-- Primary monitor only until Phase 4.
+- Windows' own toast notifications cannot be mirrored (needs a packaged app); SLIDE's notification centre covers SLIDE's timers/reminders.
+- No calendar events (would need an account/Outlook integration). No Do-Not-Disturb or audio-output switching (no supported public API).
+- Brightness works on laptop/internal displays only. GPU % needs Windows 10 1709+ with WDDM drivers.
+- Expanded surface is translucent dark, not blurred acrylic; right-click menu uses the default Windows style.
+- Primary monitor only (multi-monitor selection is planned).

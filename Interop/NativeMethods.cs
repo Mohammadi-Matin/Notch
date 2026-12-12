@@ -13,7 +13,33 @@ public static class NativeMethods
     public const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
     public const uint MONITOR_DEFAULTTOPRIMARY = 1, MONITOR_DEFAULTTONEAREST = 2;
     public const int VK_LBUTTON = 0x01;
+    public const int WM_CLIPBOARDUPDATE = 0x031D, WM_HOTKEY = 0x0312;
+    public const uint MOD_ALT = 0x1, MOD_WIN = 0x8, MOD_NOREPEAT = 0x4000;
     public static readonly IntPtr HWND_TOPMOST = new(-1);
+
+    [StructLayout(LayoutKind.Sequential)] public struct FILETIME64
+    {
+        public uint Low, High;
+        public readonly ulong Value => ((ulong)High << 32) | Low;
+    }
+    [StructLayout(LayoutKind.Sequential)] public struct MEMORYSTATUSEX
+    {
+        public uint dwLength, dwMemoryLoad;
+        public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+    }
+    [StructLayout(LayoutKind.Sequential)] public struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
+        public uint BatteryLifeTime, BatteryFullLifeTime;
+    }
+    [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out FILETIME64 idle, out FILETIME64 kernel, out FILETIME64 user);
+    [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);
+    [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+    [DllImport("user32.dll")] public static extern bool AddClipboardFormatListener(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool RemoveClipboardFormatListener(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
+    [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] public struct RECT

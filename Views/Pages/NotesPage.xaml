@@ -1,0 +1,32 @@
+<local:NotchPage x:Class="SLIDE.Views.Pages.NotesPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:SLIDE.Views.Pages">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <Border HorizontalAlignment="Left" Background="#14FFFFFF" CornerRadius="9" Padding="2">
+                    <StackPanel x:Name="Tabs" Orientation="Horizontal"/>
+                </Border>
+            </ScrollViewer>
+            <Button Grid.Column="1" Style="{StaticResource IconButtonSm}" Margin="6,0,0,0" Click="Add_Click" ToolTip="New note">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE710;"/>
+            </Button>
+        </Grid>
+        <TextBox x:Name="Editor" Grid.Row="1" Style="{StaticResource FlatTextBox}" Margin="0,8,0,6"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                 PreviewMouseLeftButtonDown="Editor_Click" TextChanged="Editor_TextChanged"/>
+        <DockPanel Grid.Row="2">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButtonSm}" Click="Delete_Click" ToolTip="Delete note">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE74D;" FontSize="12"/>
+            </Button>
+            <TextBlock x:Name="Status" Style="{StaticResource RowValue}" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</local:NotchPage>

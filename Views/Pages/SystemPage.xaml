@@ -1,0 +1,25 @@
+<local:NotchPage x:Class="SLIDE.Views.Pages.SystemPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:SLIDE.Views.Pages">
+    <StackPanel VerticalAlignment="Top">
+        <local:Meter x:Name="CpuMeter" Label="CPU"/>
+        <Viewbox Stretch="Fill" Height="20" Margin="0,5,0,0">
+            <Canvas Width="100" Height="30">
+                <Polyline x:Name="CpuLine" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+            </Canvas>
+        </Viewbox>
+        <local:Meter x:Name="RamMeter" Label="Memory" Margin="0,10,0,0"/>
+        <local:Meter x:Name="GpuMeter" Label="GPU" Margin="0,10,0,0"/>
+        <local:Meter x:Name="BatMeter" Label="Battery" Margin="0,10,0,0"/>
+        <Grid Margin="0,12,0,0">
+            <TextBlock Text="Network" Style="{StaticResource RowLabel}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE74B;" FontSize="10" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="DownText" Style="{StaticResource RowValue}" Margin="4,0,12,0" MinWidth="58"/>
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" FontSize="10" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="UpText" Style="{StaticResource RowValue}" Margin="4,0,0,0" MinWidth="58"/>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</local:NotchPage>

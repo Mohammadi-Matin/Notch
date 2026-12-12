@@ -1,12 +1,9 @@
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using SLIDE.Interaction;
@@ -19,17 +16,16 @@ namespace SLIDE.Views;
 public partial class NotchWindow : Window
 {
     private const double PadX = 28, PadY = 44;   // room for the drop shadow and spring overshoot
+    private const int HotkeyId = 0x5C1D;
 
     private readonly AppSettings _settings;
     private readonly SettingsService _store;
+    private readonly AppServices _svc;
     private readonly SolidColorBrush _fill = new(Colors.Black);
-    private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private NotchController? _controller;
     private IntPtr _hwnd;
-    private bool _loading = true;       // true until the UI has been populated (suppresses change handlers)
-    private bool _onSettings;
-    private DateTime _lastDay = DateTime.MinValue;
+    private bool _allowActivate;
 
     public IntPtr Handle => _hwnd;
 
@@ -38,24 +34,26 @@ public partial class NotchWindow : Window
         InitializeComponent();
         _settings = settings;
         _store = store;
+        _svc = new AppServices(settings, store);
 
         Pill.Background = _fill;
         Width = _settings.ExpandedWidth + PadX;
         Height = Math.Max(_settings.ExpandedHeight, _settings.CollapsedHeight) + PadY;
 
-        SetAccent(_settings.Accent, save: false);
-        LoadSettingsIntoUi();
+        _svc.RequestKeyboard = EnableKeyboard;
+        _svc.SetInteracting = v => _controller?.SetInteracting(v);
+        _svc.SettingsChanged = OnSettingsChanged;
 
-        _clockTimer.Tick += (_, _) => UpdateClock();
+        ThemeService.Apply(_settings.Accent);
+        InitPages();
+        WireServices();
+
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); _store.Save(_settings); };
-
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         Closed += OnClosed;
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-
-        _loading = false;
     }
 
     // ---- lifecycle ------------------------------------------------------------------
@@ -68,20 +66,30 @@ public partial class NotchWindow : Window
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         ApplyEdgeLayout();
         Reposition();
+        _svc.Clipboard.Attach(_hwnd);
+        RegisterHotkey();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _controller = new NotchController(this, _settings, _store);
-        _controller.StateChanged += s => SetPinned(s == NotchState.Pinned);
+        _controller.StateChanged += s =>
+        {
+            SetPinned(s == NotchState.Pinned);
+            if (s != NotchState.Collapsed) SetPageVisible(true);
+        };
         _controller.Start();
+        UpdateActivity();
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        _clockTimer.Stop();
+        UnregisterHotKey(_hwnd, HotkeyId);
+        _svc.Clipboard.Detach();
+        _svc.Monitor.Dispose();
+        _svc.Notes.Save();
         _saveTimer.Stop();
         _store.Save(_settings);
         _controller?.Dispose();
@@ -89,7 +97,20 @@ public partial class NotchWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_MOUSEACTIVATE) { handled = true; return (IntPtr)MA_NOACTIVATE; }   // never steal focus
+        switch (msg)
+        {
+            case WM_MOUSEACTIVATE when !_allowActivate:       // never steal focus unless a text box asked for it
+                handled = true;
+                return (IntPtr)MA_NOACTIVATE;
+            case WM_CLIPBOARDUPDATE:
+                _svc.Clipboard.OnUpdate();
+                handled = true;
+                break;
+            case WM_HOTKEY when wParam.ToInt32() == HotkeyId:
+                _controller?.HotkeyToggle();
+                handled = true;
+                break;
+        }
         return IntPtr.Zero;
     }
 
@@ -100,10 +121,15 @@ public partial class NotchWindow : Window
     }
 
     private void OnDisplayChanged(object? s, EventArgs e) => Dispatcher.BeginInvoke(Reposition);
+
     private void OnUserPreferenceChanged(object s, UserPreferenceChangedEventArgs e)
     {
         if (e.Category is UserPreferenceCategory.Desktop or UserPreferenceCategory.Window)
             Dispatcher.BeginInvoke(Reposition);
+        if (e.Category is UserPreferenceCategory.Color or UserPreferenceCategory.General or UserPreferenceCategory.Desktop &&
+            (_settings.Accent.Equals("windows", StringComparison.OrdinalIgnoreCase) ||
+             _settings.Accent.Equals("wallpaper", StringComparison.OrdinalIgnoreCase)))
+            Dispatcher.BeginInvoke(new Action(() => ThemeService.Apply(_settings.Accent)));
     }
 
     // ---- API used by the controller --------------------------------------------------
@@ -128,9 +154,9 @@ public partial class NotchWindow : Window
 
         ContentRoot.Opacity = contentOpacity;
         ContentRoot.IsHitTestVisible = contentOpacity > 0.6;
+        ActivityHost.Opacity = Math.Clamp(1 - contentOpacity * 2.5, 0, 1);
 
-        // Collapsed = pure black. Expanded = refined translucent dark glass.
-        double glassAlpha = 238 * _settings.Opacity;
+        double glassAlpha = 238 * _settings.Opacity;           // collapsed = pure black, expanded = dark glass
         byte a = (byte)Math.Round(255 + (glassAlpha - 255) * fill);
         byte c = (byte)Math.Round(18 * fill);
         _fill.Color = Color.FromArgb(a, c, c, (byte)(c + (c > 0 ? 2 : 0)));
@@ -142,16 +168,11 @@ public partial class NotchWindow : Window
         PinButton.ToolTip = pinned ? "Unpin" : "Pin open";
     }
 
-    public void SetClockRunning(bool run)
-    {
-        if (run) { UpdateClock(); _clockTimer.Start(); } else _clockTimer.Stop();
-    }
-
     /// <summary>Called once the collapse animation has fully settled.</summary>
     public void OnFullyCollapsed()
     {
-        _clockTimer.Stop();
-        ResetPage();
+        SetPageVisible(false);
+        ResetPages();
     }
 
     public void SetSuppressed(bool hidden)
@@ -163,6 +184,12 @@ public partial class NotchWindow : Window
     public void EnsureTopmost() =>
         SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
+    public void SetDropCatcher(bool on)
+    {
+        DropCatcher.Height = _settings.CollapsedHeight + 40;
+        DropCatcher.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // ---- layout / positioning -----------------------------------------------------------
 
     private void ApplyEdgeLayout()
@@ -170,10 +197,13 @@ public partial class NotchWindow : Window
         bool right = _settings.Edge == ScreenEdge.Right;
         var align = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         Pill.HorizontalAlignment = align;
+        DropCatcher.HorizontalAlignment = align;
         ContentRoot.HorizontalAlignment = align;
         ContentRoot.Margin = right ? new Thickness(0, 0, 20, 0) : new Thickness(20, 0, 0, 0);
         ContentRoot.Width = _settings.ExpandedWidth - 40;     // fixed => content never reflows while animating
         ContentRoot.Height = _settings.ExpandedHeight - 36;
+        ActivityHost.HorizontalAlignment = right ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        ActivityHost.Margin = right ? new Thickness(2, 14, 0, 14) : new Thickness(0, 14, 2, 14);
     }
 
     /// <summary>Pins the (mostly transparent) host window to the monitor edge in physical pixels.</summary>
@@ -206,264 +236,55 @@ public partial class NotchWindow : Window
 
     private void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
 
-    // ---- clock + week strip ---------------------------------------------------------------
+    // ---- settings reactions -------------------------------------------------------------
 
-    private void UpdateClock()
+    private void OnSettingsChanged(string key)
     {
-        var now = DateTime.Now;
-        var cul = CultureInfo.CurrentCulture;
-
-        if (_settings.Use24Hour)
+        switch (key)
         {
-            TimeRun.Text = now.ToString("HH:mm", cul);
-            AmPmRun.Text = "";
-        }
-        else
-        {
-            TimeRun.Text = now.ToString("h:mm", cul);
-            AmPmRun.Text = " " + (now.Hour < 12 ? cul.DateTimeFormat.AMDesignator : cul.DateTimeFormat.PMDesignator);
-        }
-        SecRun.Text = _settings.ShowSeconds ? now.ToString(":ss", cul) : "";
-        DayText.Text = now.ToString("dddd", cul);
-        DateText.Text = now.ToString("d MMMM yyyy", cul);
-
-        if (now.Date != _lastDay) { _lastDay = now.Date; BuildWeekStrip(); }
-    }
-
-    private void BuildWeekStrip()
-    {
-        WeekStrip.Children.Clear();
-        var cul = CultureInfo.CurrentCulture;
-        DateTime today = DateTime.Today;
-        int first = (int)cul.DateTimeFormat.FirstDayOfWeek;
-        DateTime start = today.AddDays(-(((int)today.DayOfWeek - first + 7) % 7));
-
-        var accent = (SolidColorBrush)Resources["AccentBrush"];
-        Color ac = accent.Color;
-        double luma = (0.299 * ac.R + 0.587 * ac.G + 0.114 * ac.B) / 255;
-        Brush onAccent = luma > 0.6 ? Brushes.Black : Brushes.White;
-        Brush muted = new SolidColorBrush(Color.FromArgb(0x80, 255, 255, 255));
-        Brush normal = new SolidColorBrush(Color.FromArgb(0xD0, 255, 255, 255));
-
-        for (int i = 0; i < 7; i++)
-        {
-            DateTime d = start.AddDays(i);
-            bool isToday = d == today;
-
-            var label = new TextBlock
-            {
-                Text = cul.DateTimeFormat.GetAbbreviatedDayName(d.DayOfWeek),
-                FontSize = 10, Foreground = muted,
-                HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 4)
-            };
-            var number = new TextBlock
-            {
-                Text = d.Day.ToString(cul), FontSize = 12.5,
-                FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = isToday ? onAccent : normal,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
-            };
-            var circle = new Border
-            {
-                Width = 28, Height = 28, CornerRadius = new CornerRadius(14),
-                Background = isToday ? accent : Brushes.Transparent, Child = number
-            };
-            var col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(label);
-            col.Children.Add(circle);
-            WeekStrip.Children.Add(col);
-        }
-    }
-
-    // ---- page switching (Home <-> Settings) -------------------------------------------------
-
-    private void ShowPage(bool settings)
-    {
-        if (_onSettings == settings) return;
-        _onSettings = settings;
-        Transition(settings ? HomePage : SettingsPage, show: false, offset: settings ? -14 : 14);
-        Transition(settings ? SettingsPage : HomePage, show: true, offset: settings ? 14 : -14);
-    }
-
-    private static void Transition(FrameworkElement page, bool show, double offset)
-    {
-        var t = (TranslateTransform)page.RenderTransform;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        page.IsHitTestVisible = show;
-
-        if (show)
-        {
-            var dur = TimeSpan.FromMilliseconds(240);
-            page.Visibility = Visibility.Visible;
-            page.BeginAnimation(OpacityProperty, new DoubleAnimation(1, dur) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(60) });
-            t.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset, 0, dur) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(60) });
-        }
-        else
-        {
-            var dur = TimeSpan.FromMilliseconds(150);
-            var fade = new DoubleAnimation(0, dur) { EasingFunction = ease };
-            fade.Completed += (_, _) => { if (!page.IsHitTestVisible) page.Visibility = Visibility.Collapsed; };
-            page.BeginAnimation(OpacityProperty, fade);
-            t.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(offset, dur) { EasingFunction = ease });
-        }
-    }
-
-    private void ResetPage()
-    {
-        if (!_onSettings) return;
-        _onSettings = false;
-        foreach (var p in new FrameworkElement[] { HomePage, SettingsPage })
-        {
-            p.BeginAnimation(OpacityProperty, null);
-            ((TranslateTransform)p.RenderTransform).BeginAnimation(TranslateTransform.XProperty, null);
-            ((TranslateTransform)p.RenderTransform).X = 0;
-        }
-        HomePage.Opacity = 1; HomePage.Visibility = Visibility.Visible; HomePage.IsHitTestVisible = true;
-        SettingsPage.Opacity = 0; SettingsPage.Visibility = Visibility.Collapsed; SettingsPage.IsHitTestVisible = false;
-    }
-
-    // ---- settings UI ----------------------------------------------------------------------
-
-    private void LoadSettingsIntoUi()
-    {
-        OpacitySlider.Value = _settings.Opacity * 100;
-        WidthSlider.Value = _settings.ExpandedWidth;
-        HeightSlider.Value = _settings.ExpandedHeight;
-        VPosSlider.Value = _settings.VerticalPosition * 100;
-        SpeedSlider.Value = _settings.AnimationSpeed;
-        DelaySlider.Value = _settings.CollapseDelayMs;
-        UpdateValueLabels();
-
-        EdgeLeft.IsChecked = _settings.Edge == ScreenEdge.Left;
-        EdgeRight.IsChecked = _settings.Edge == ScreenEdge.Right;
-
-        ToggleRemember.IsChecked = _settings.RememberPin;
-        ToggleFullscreen.IsChecked = _settings.HideInFullscreen;
-        Toggle24h.IsChecked = _settings.Use24Hour;
-        ToggleSeconds.IsChecked = _settings.ShowSeconds;
-        ToggleWeek.IsChecked = _settings.ShowWeekStrip;
-        ToggleStartup.IsChecked = StartupService.IsEnabled();
-        WeekStrip.Visibility = _settings.ShowWeekStrip ? Visibility.Visible : Visibility.Collapsed;
-
-        foreach (var child in SwatchPanel.Children)
-            if (child is RadioButton rb && string.Equals(rb.Tag as string, _settings.Accent, StringComparison.OrdinalIgnoreCase))
-                rb.IsChecked = true;
-    }
-
-    private void UpdateValueLabels()
-    {
-        OpacityValue.Text = $"{_settings.Opacity * 100:0}%";
-        WidthValue.Text = $"{_settings.ExpandedWidth:0} px";
-        HeightValue.Text = $"{_settings.ExpandedHeight:0} px";
-        VPosValue.Text = $"{_settings.VerticalPosition * 100:0}%";
-        SpeedValue.Text = $"{_settings.AnimationSpeed:0.0}×";
-        DelayValue.Text = $"{_settings.CollapseDelayMs:0} ms";
-    }
-
-    private void SetAccent(string hex, bool save = true)
-    {
-        Color c;
-        try { c = (Color)ColorConverter.ConvertFromString(hex); } catch { c = Color.FromRgb(0x0A, 0x84, 0xFF); hex = "#0A84FF"; }
-        Resources["AccentBrush"] = new SolidColorBrush(c);
-        _settings.Accent = hex;
-        _lastDay = DateTime.MinValue;                       // force strip rebuild with the new colour
-        if (IsLoaded || _hwnd != IntPtr.Zero) UpdateClock();
-        if (save) ScheduleSave();
-    }
-
-    private void Slider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_loading || sender is not Slider s) return;
-        double v = s.Value;
-        switch (s.Name)
-        {
-            case "OpacitySlider": _settings.Opacity = v / 100; break;
-            case "WidthSlider": _settings.ExpandedWidth = v; break;
-            case "HeightSlider": _settings.ExpandedHeight = v; break;
-            case "VPosSlider": _settings.VerticalPosition = v / 100; break;
-            case "SpeedSlider": _settings.AnimationSpeed = Math.Round(v, 1); break;
-            case "DelaySlider": _settings.CollapseDelayMs = v; break;
-        }
-        UpdateValueLabels();
-
-        if ((s.Tag as string) == "deferred")
-        {
-            // Size/position changes move the slider itself, so apply them when the thumb is released.
-            if (!s.IsMouseCaptureWithin) CommitLayout();
-        }
-        else
-        {
-            _controller?.ApplySettings();
-            ScheduleSave();
-        }
-    }
-
-    private void Slider_Released(object sender, MouseEventArgs e)
-    {
-        if (sender is Slider s && !s.IsMouseCaptureWithin) CommitLayout();
-    }
-
-    private void Toggle_Click(object sender, RoutedEventArgs e)
-    {
-        if (_loading || sender is not ToggleButton t) return;
-        bool on = t.IsChecked == true;
-        switch (t.Name)
-        {
-            case "ToggleRemember": _settings.RememberPin = on; break;
-            case "ToggleFullscreen": _settings.HideInFullscreen = on; break;
-            case "Toggle24h": _settings.Use24Hour = on; UpdateClock(); break;
-            case "ToggleSeconds": _settings.ShowSeconds = on; UpdateClock(); break;
-            case "ToggleWeek":
-                _settings.ShowWeekStrip = on;
-                WeekStrip.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            case "layout":
+            case "edge": CommitLayout(); break;
+            case "live": _controller?.ApplySettings(); ScheduleSave(); break;
+            case "accent": ThemeService.Apply(_settings.Accent); ScheduleSave(); break;
+            case "clock": PageHome.Refresh(); ScheduleSave(); break;
+            case "hotkey": RegisterHotkey(); ScheduleSave(); break;
+            case "clipboard":
+                _svc.Clipboard.Enabled = _settings.ClipboardHistory;
+                ScheduleSave();
                 break;
-            case "ToggleStartup":
-                StartupService.Set(on);
-                t.IsChecked = StartupService.IsEnabled();
-                return;
+            case "focus": UpdateHeader(); PageHome.Refresh(); ScheduleSave(); break;
+            default: ScheduleSave(); break;
         }
-        ScheduleSave();
     }
 
-    private void Edge_Click(object sender, RoutedEventArgs e)
+    private void RegisterHotkey()
     {
-        if (_loading) return;
-        SetEdge(ReferenceEquals(sender, EdgeLeft) ? ScreenEdge.Left : ScreenEdge.Right);
+        if (_hwnd == IntPtr.Zero) return;
+        UnregisterHotKey(_hwnd, HotkeyId);
+        if (!_settings.EnableHotkey) return;
+        if (!RegisterHotKey(_hwnd, HotkeyId, MOD_WIN | MOD_ALT | MOD_NOREPEAT, 0x53 /* S */))
+            _svc.Notifications.Post("Hotkey unavailable", "Win+Alt+S is already used by another app.", "\uE783");
     }
 
-    private void SetEdge(ScreenEdge edge)
-    {
-        _settings.Edge = edge;
-        EdgeLeft.IsChecked = edge == ScreenEdge.Left;
-        EdgeRight.IsChecked = edge == ScreenEdge.Right;
-        CommitLayout();
-    }
-
-    private void Swatch_Click(object sender, RoutedEventArgs e)
-    {
-        if (_loading || sender is not RadioButton rb || rb.Tag is not string hex) return;
-        SetAccent(hex);
-    }
-
-    // ---- input -------------------------------------------------------------------------
-
-    private void Pill_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        if (!_onSettings) _controller?.TogglePin();
-    }
-
-    private void PinButton_Click(object sender, RoutedEventArgs e) => _controller?.TogglePin();
-    private void SettingsButton_Click(object sender, RoutedEventArgs e) => ShowPage(true);
-    private void BackButton_Click(object sender, RoutedEventArgs e) => ShowPage(false);
+    // ---- context menu -------------------------------------------------------------------
 
     private void Pill_ContextMenuOpening(object sender, ContextMenuEventArgs e) =>
         MenuPin.Header = _controller?.State == NotchState.Pinned ? "Unpin" : "Pin open";
-
     private void Menu_Opened(object sender, RoutedEventArgs e) => _controller?.SetInteracting(true);
     private void Menu_Closed(object sender, RoutedEventArgs e) => _controller?.SetInteracting(false);
     private void MenuPin_Click(object sender, RoutedEventArgs e) => _controller?.TogglePin();
-    private void MenuSettings_Click(object sender, RoutedEventArgs e) => ShowPage(true);
+    private void MenuInbox_Click(object sender, RoutedEventArgs e) => OpenOverlay(PageInbox);
+    private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenOverlay(PageSettings);
     private void MenuExit_Click(object sender, RoutedEventArgs e) => Close();
-    private void MenuEdge_Click(object sender, RoutedEventArgs e) =>
-        SetEdge(_settings.Edge == ScreenEdge.Right ? ScreenEdge.Left : ScreenEdge.Right);
+    private void MenuEdge_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Edge = _settings.Edge == ScreenEdge.Right ? ScreenEdge.Left : ScreenEdge.Right;
+        CommitLayout();
+    }
+
+    private void Pill_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_overlay == null && _index == 0) _controller?.TogglePin();      // click empty Home area = pin
+    }
+    private void PinButton_Click(object sender, RoutedEventArgs e) => _controller?.TogglePin();
 }

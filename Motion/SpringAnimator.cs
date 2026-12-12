@@ -17,6 +17,9 @@ public sealed class SpringAnimator
 
     public bool IsSettled => Math.Abs(Value - Target) < 0.0006 && Math.Abs(Velocity) < 0.01;
 
+    /// <summary>Adds an impulse (used for the small "bounce" when pinning).</summary>
+    public void Nudge(double velocity) => Velocity += velocity;
+
     public void Snap(double? to = null)
     {
         Target = to ?? Target;

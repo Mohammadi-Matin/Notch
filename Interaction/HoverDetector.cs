@@ -16,7 +16,7 @@ public sealed class HoverDetector : IDisposable
     private readonly Func<Rect> _zone;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private bool _inside, _hovering;
+    private bool _inside, _hovering, _heldInside;
     private double _changedAt;
 
     public double EnterDelayMs { get; set; } = 90;
@@ -26,6 +26,8 @@ public sealed class HoverDetector : IDisposable
 
     /// <summary>Immediate (undelayed) proximity changes, used for the subtle "peek" feedback.</summary>
     public event Action<bool>? ProximityChanged;
+    /// <summary>True while a mouse button is held with the cursor in the zone (a drag may be arriving).</summary>
+    public event Action<bool>? HeldInsideChanged;
     public event Action? Entered;
     public event Action? Left;
 
@@ -43,7 +45,7 @@ public sealed class HoverDetector : IDisposable
         set
         {
             if (value) _timer.Start();
-            else { _timer.Stop(); _inside = _hovering = false; }
+            else { _timer.Stop(); _inside = _hovering = _heldInside = false; }
         }
     }
 
@@ -64,6 +66,9 @@ public sealed class HoverDetector : IDisposable
             _changedAt = now;
             ProximityChanged?.Invoke(inside);
         }
+
+        bool heldInside = _inside && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        if (heldInside != _heldInside) { _heldInside = heldInside; HeldInsideChanged?.Invoke(heldInside); }
 
         double elapsed = now - _changedAt;
         if (_inside && !_hovering && elapsed >= EnterDelayMs)

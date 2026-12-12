@@ -1,0 +1,41 @@
+<local:NotchPage x:Class="SLIDE.Views.Pages.HomePage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:SLIDE.Views.Pages">
+    <Grid>
+        <Grid x:Name="ClockView">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" VerticalAlignment="Center" Background="Transparent" Cursor="Hand"
+                        MouseLeftButtonUp="Clock_Click" ToolTip="Show calendar" Margin="1,0,0,0">
+                <TextBlock FontSize="58" FontWeight="Light" Foreground="White" FontFamily="Segoe UI Variable Display, Segoe UI">
+                    <Run x:Name="TimeRun"/><Run x:Name="SecRun" FontSize="24" Foreground="{DynamicResource AccentBrush}"/><Run x:Name="AmPmRun" FontSize="18" Foreground="#80FFFFFF"/>
+                </TextBlock>
+                <TextBlock x:Name="DayText" FontSize="16" FontWeight="SemiBold" Foreground="White" Margin="2,0,0,0"/>
+                <TextBlock x:Name="DateText" FontSize="12.5" Foreground="#80FFFFFF" Margin="2,2,0,0"/>
+            </StackPanel>
+            <UniformGrid x:Name="WeekStrip" Grid.Row="1" Rows="1" Margin="0,6,0,0"/>
+        </Grid>
+
+        <Grid x:Name="CalendarView" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,6">
+                <TextBlock x:Name="MonthText" FontSize="15" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource IconButtonSm}" Click="PrevMonth_Click"><TextBlock Style="{StaticResource Glyph}" Text="&#xE76B;"/></Button>
+                    <Button Style="{StaticResource Chip}" Content="Today" Padding="0" Margin="2,0" Click="Today_Click"/>
+                    <Button Style="{StaticResource IconButtonSm}" Click="NextMonth_Click"><TextBlock Style="{StaticResource Glyph}" Text="&#xE76C;"/></Button>
+                    <Button Style="{StaticResource IconButtonSm}" Click="CloseCalendar_Click" ToolTip="Back to clock" Margin="4,0,0,0"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;"/></Button>
+                </StackPanel>
+            </Grid>
+            <UniformGrid x:Name="WeekdayRow" Grid.Row="1" Rows="1" Columns="7"/>
+            <UniformGrid x:Name="DayGrid" Grid.Row="2" Rows="6" Columns="7"/>
+        </Grid>
+    </Grid>
+</local:NotchPage>

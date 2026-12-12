@@ -24,6 +24,7 @@ public sealed class NotchController : IDisposable
     private readonly DispatcherTimer _watchdog = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private double _lastFrame;
+    private readonly DispatcherTimer _flash = new();
     private bool _rendering, _interacting, _hiddenForFullscreen;
 
     public NotchState State { get; private set; } = NotchState.Collapsed;
@@ -42,7 +43,10 @@ public sealed class NotchController : IDisposable
         };
         _hover.Entered += () => { if (State == NotchState.Collapsed) SetState(NotchState.Expanded); };
         _hover.Left += () => { if (State == NotchState.Expanded && !_interacting) SetState(NotchState.Collapsed); };
+        _hover.HeldInsideChanged += held =>
+            _window.SetDropCatcher(held && State == NotchState.Collapsed && _settings.EnableDragShelf);
         _watchdog.Tick += (_, _) => Watchdog();
+        _flash.Tick += (_, _) => FlashTick();
     }
 
     public void Start()
@@ -52,7 +56,6 @@ public sealed class NotchController : IDisposable
         {
             State = NotchState.Pinned;
             _open.Snap(1);
-            _window.SetClockRunning(true);
             StateChanged?.Invoke(State);
         }
         ApplyMetrics();
@@ -81,6 +84,27 @@ public sealed class NotchController : IDisposable
             SetState(NotchState.Pinned);
     }
 
+    /// <summary>Opens the notch briefly (notifications, drags) and closes it again if the cursor isn't near.</summary>
+    public void Flash(int milliseconds)
+    {
+        if (State == NotchState.Collapsed) SetState(NotchState.Expanded);
+        else if (State != NotchState.Expanded) return;
+        _flash.Stop();
+        _flash.Interval = TimeSpan.FromMilliseconds(milliseconds);
+        _flash.Start();
+    }
+
+    public void ExpandForDrag() => Flash(6000);
+
+    private void FlashTick()
+    {
+        _flash.Stop();
+        if (State == NotchState.Expanded && !_hover.IsInside && !_interacting) SetState(NotchState.Collapsed);
+    }
+
+    /// <summary>Global hotkey: open and pin, or close.</summary>
+    public void HotkeyToggle() => SetState(State == NotchState.Pinned ? NotchState.Collapsed : NotchState.Pinned);
+
     /// <summary>Keeps the notch open while a menu or dialog belonging to it is showing.</summary>
     public void SetInteracting(bool value)
     {
@@ -94,17 +118,19 @@ public sealed class NotchController : IDisposable
     private void SetState(NotchState next)
     {
         if (next == State) return;
+        var previous = State;
         State = next;
+        _window.SetDropCatcher(false);
 
         bool collapsing = next == NotchState.Collapsed;
         _open.Zeta = collapsing ? 0.95 : 0.78;   // tiny overshoot on open, none on close
         _open.Target = collapsing ? 0 : 1;
         _peek.Target = collapsing && _hover.IsInside ? 1 : 0;
-        if (!collapsing) _window.SetClockRunning(true);
 
         bool pinned = next == NotchState.Pinned;
         if (_settings.IsPinned != pinned) { _settings.IsPinned = pinned; _store.Save(_settings); }
 
+        if (next == NotchState.Pinned && previous != NotchState.Collapsed) _open.Nudge(-1.1);   // little "click" bounce
         StateChanged?.Invoke(next);
         StartRendering();
     }
@@ -190,6 +216,7 @@ public sealed class NotchController : IDisposable
     public void Dispose()
     {
         _watchdog.Stop();
+        _flash.Stop();
         _hover.Dispose();
         if (_rendering) CompositionTarget.Rendering -= OnRendering;
     }

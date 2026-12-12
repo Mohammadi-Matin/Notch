@@ -1,0 +1,162 @@
+<local:NotchPage x:Class="SLIDE.Views.Pages.SettingsPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:SLIDE.Views.Pages">
+    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+        <ScrollViewer.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FF000000" Offset="0"/>
+                <GradientStop Color="#FF000000" Offset="0.9"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+            </LinearGradientBrush>
+        </ScrollViewer.OpacityMask>
+        <StackPanel Margin="0,0,0,28">
+            <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabel}" Margin="0,0,0,10"/>
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="Screen edge" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                <Border HorizontalAlignment="Right" Background="#14FFFFFF" CornerRadius="9" Padding="2">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="EdgeLeft" Content="Left" GroupName="edge" Style="{StaticResource Seg}" Click="Edge_Click"/>
+                        <RadioButton x:Name="EdgeRight" Content="Right" GroupName="edge" Style="{StaticResource Seg}" Click="Edge_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="Accent" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                <StackPanel x:Name="SwatchPanel" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#0A84FF" Tag="#0A84FF" Click="Swatch_Click"/>
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#30D158" Tag="#30D158" Click="Swatch_Click"/>
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#FF9F0A" Tag="#FF9F0A" Click="Swatch_Click"/>
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#FF375F" Tag="#FF375F" Click="Swatch_Click"/>
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#BF5AF2" Tag="#BF5AF2" Click="Swatch_Click"/>
+                        <RadioButton GroupName="accent" Style="{StaticResource Swatch}" Background="#F2F2F7" Tag="#F2F2F7" Click="Swatch_Click"/>
+                </StackPanel>
+            </Grid>
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="Accent source" Style="{StaticResource RowLabel}" VerticalAlignment="Center"/>
+                <Border HorizontalAlignment="Right" Background="#14FFFFFF" CornerRadius="9" Padding="2">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SrcCustom" Content="Custom" GroupName="accsrc" Style="{StaticResource Seg}" Click="Source_Click" Tag="custom"/>
+                        <RadioButton x:Name="SrcWindows" Content="Windows" GroupName="accsrc" Style="{StaticResource Seg}" Click="Source_Click" Tag="windows"/>
+                        <RadioButton x:Name="SrcWallpaper" Content="Wallpaper" GroupName="accsrc" Style="{StaticResource Seg}" Click="Source_Click" Tag="wallpaper"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="OpacityValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Opacity" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="OpacitySlider" Style="{StaticResource SlimSlider}" Minimum="50" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+
+            <TextBlock Text="SIZE &amp; POSITION" Style="{StaticResource SectionLabel}"/>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="WidthValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Expansion width" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="WidthSlider" Style="{StaticResource SlimSlider}" Minimum="340" Maximum="580" TickFrequency="10" IsSnapToTickEnabled="True" Tag="deferred" LostMouseCapture="Slider_Released" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="HeightValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Expansion height" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="HeightSlider" Style="{StaticResource SlimSlider}" Minimum="280" Maximum="480" TickFrequency="10" IsSnapToTickEnabled="True" Tag="deferred" LostMouseCapture="Slider_Released" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="VPosValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Vertical position" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="VPosSlider" Style="{StaticResource SlimSlider}" Minimum="10" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True" Tag="deferred" LostMouseCapture="Slider_Released" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+
+            <TextBlock Text="MOTION &amp; BEHAVIOUR" Style="{StaticResource SectionLabel}"/>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Animation speed" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="SpeedSlider" Style="{StaticResource SlimSlider}" Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,0,12">
+                    <DockPanel>
+                        <TextBlock x:Name="DelayValue" DockPanel.Dock="Right" Style="{StaticResource RowValue}"/>
+                        <TextBlock Text="Auto-collapse delay" Style="{StaticResource RowLabel}"/>
+                    </DockPanel>
+                    <Slider x:Name="DelaySlider" Style="{StaticResource SlimSlider}" Minimum="0" Maximum="2000" TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged"/>
+                </StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Remember pin after restart" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleRemember" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Hide in fullscreen apps" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleFullscreen" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Open for notifications" Style="{StaticResource RowLabel}"/>
+                        <TextBlock Text="Briefly expands when something arrives" Style="{StaticResource RowValue}" FontSize="10.5"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleNotify" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Drag-to-shelf" Style="{StaticResource RowLabel}"/>
+                        <TextBlock Text="Drag files onto the edge to stash them" Style="{StaticResource RowValue}" FontSize="10.5"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleDrag" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Global hotkey" Style="{StaticResource RowLabel}"/>
+                        <TextBlock Text="Win + Alt + S opens / pins the notch" Style="{StaticResource RowValue}" FontSize="10.5"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleHotkey" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+
+            <TextBlock Text="CLOCK" Style="{StaticResource SectionLabel}"/>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="24-hour time" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="Toggle24h" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Show seconds" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleSeconds" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Show week strip" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleWeek" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+
+            <TextBlock Text="PRIVACY &amp; SYSTEM" Style="{StaticResource SectionLabel}"/>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Clipboard history" Style="{StaticResource RowLabel}"/>
+                        <TextBlock Text="Text only, kept in memory, never saved" Style="{StaticResource RowValue}" FontSize="10.5"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleClipboard" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+                <Grid Margin="0,0,0,12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Start with Windows" Style="{StaticResource RowLabel}"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ToggleStartup" Style="{StaticResource Switch}" Click="Toggle_Click"/>
+                </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</local:NotchPage>
